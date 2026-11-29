@@ -1,49 +1,65 @@
+#---------------------------------------------------------------------------------
+# MinerCraft - Nintendo Switch (.nro)   |   devkitPro / libnx + SDL2 + Mesa(OpenGL)
+#---------------------------------------------------------------------------------
 .SUFFIXES:
 
 ifeq ($(strip $(DEVKITPRO)),)
-$(error DEVKITPRO tanimli degil)
+$(error "DEVKITPRO ayarli degil. export DEVKITPRO=/opt/devkitpro")
 endif
 
 TOPDIR ?= $(CURDIR)
 include $(DEVKITPRO)/libnx/switch_rules
 
-TARGET      := minercraft
+TARGET      := MinerCraft
 BUILD       := build
 SOURCES     := source
-APP_TITLE   := MinerCraft
-APP_AUTHOR  := cagatay179
-APP_VERSION := 0.2.0
+DATA        :=
+INCLUDES    := source
 
-ARCH    := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
-CFLAGS  := -g -Wall -O2 -ffunction-sections -std=gnu11 -fsigned-char $(ARCH) $(INCLUDE) -D__SWITCH__
-ASFLAGS := -g $(ARCH)
-LDFLAGS  = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
-LIBS    := -lGLESv2 -lEGL -lglapi -ldrm_nouveau -lnx -lm
+APP_TITLE   := MinerCraft
+APP_AUTHOR  := MinerCraft
+APP_VERSION := 0.4.0
+
+ARCH   := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
+
+CFLAGS := -g -Wall -O2 -ffunction-sections -fsigned-char $(ARCH) $(DEFINES) \
+          -DMC_SWITCH -D__SWITCH__
+CFLAGS += $(INCLUDE)
+CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions
+ASFLAGS  := -g $(ARCH)
+LDFLAGS   = -specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
+
+# SDL2 (video/ses) + glad (GL yukleyici) + Mesa EGL/GL
+LIBS := -lSDL2 -lglad -lEGL -lglapi -ldrm_nouveau -lnx -lm
+
 LIBDIRS := $(PORTLIBS) $(LIBNX)
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 
-export OUTPUT   := $(CURDIR)/$(TARGET)
-export TOPDIR   := $(CURDIR)
-export VPATH    := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
-export DEPSDIR  := $(CURDIR)/$(BUILD)
-CFILES          := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-export LD       := $(CXX)
-export OFILES   := $(CFILES:.c=.o)
-export INCLUDE  := $(foreach dir,$(LIBDIRS),-I$(dir)/include) -I$(CURDIR)/$(BUILD)
-export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
-export NROFLAGS += --nacp=$(CURDIR)/$(TARGET).nacp
+export OUTPUT := $(CURDIR)/$(TARGET)
+export TOPDIR := $(CURDIR)
+export VPATH  := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
+export DEPSDIR := $(CURDIR)/$(BUILD)
 
-.PHONY: all $(BUILD) clean
+CFILES   := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
+export LD       := $(CC)
+export OFILES   := $(CFILES:.c=.o)
+export INCLUDE  := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
+                   $(foreach dir,$(LIBDIRS),-I$(dir)/include) \
+                   -I$(CURDIR)/$(BUILD)
+export LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
+
+.PHONY: $(BUILD) clean all
 
 all: $(BUILD)
 
 $(BUILD):
-	@mkdir -p $@
+	@[ -d $@ ] || mkdir -p $@
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 
 clean:
-	@rm -rf $(BUILD) $(TARGET).nro $(TARGET).nacp $(TARGET).elf
+	@echo temizleniyor ...
+	@rm -fr $(BUILD) $(TARGET).nro $(TARGET).nacp $(TARGET).elf
 
 else
 
