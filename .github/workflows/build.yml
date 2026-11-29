@@ -1,21 +1,27 @@
-name: Switch derlemesi
+name: Switch derleme
+
 on:
   push:
   pull_request:
   workflow_dispatch:
-permissions:
-  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     container: devkitpro/devkita64:latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
+
+      - name: Kutuphaneleri kur (SDL2, Mesa, glad)
+        run: |
+          dkp-pacman -Syu --noconfirm
+          dkp-pacman -S --noconfirm --needed switch-sdl2 switch-mesa switch-glad switch-libdrm_nouveau
+
       - name: Derle
-        run: make -j2
-      - name: NRO dosyasini yukle
-        uses: actions/upload-artifact@v7
+        run: make -j$(nproc)
+
+      - name: Yukle (.nro)
+        uses: actions/upload-artifact@v4
         with:
-          name: minercraft-nro
-          path: minercraft.nro
-          if-no-files-found: error
+          name: MinerCraft-switch
+          path: MinerCraft.nro
